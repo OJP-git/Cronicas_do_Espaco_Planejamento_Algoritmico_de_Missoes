@@ -159,7 +159,7 @@ def planejar_missao(nos, combustivel_disponivel, tempo_maximo=100):
 
 
 class HashTable:
-    def __init__(self, ordem_b=5):
+    def __init__(self, ordem_b=6):
         self.size = 64
         self.ordem_b = ordem_b
         self.num_corpos = 0
