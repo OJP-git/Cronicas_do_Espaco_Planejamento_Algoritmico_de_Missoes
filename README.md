@@ -173,3 +173,15 @@ $$
 ## 8. Grafos e Roteamento Espacial (Algoritmo A*)
 
 * **Integração (`mapa_estelar.py`):** A partir do vetor completo de corpos celestes extraído da tabela hash (`nos_geral = transforma_em_vetor(tabela)`), o sistema constrói o grafo espacial (`criar_grafo`) e executa a busca heurística A* (`menor_caminho_a_estrela`) para determinar a rota de menor custo entre dois corpos de referência (ex.: `"Earth"` até `"Neptune"`), exibindo a sequência ótima de transição entre os corpos celestes.
+## 9. Alterações em Relação à Parte 1
+
+| Componente | Parte 1 | Versão Atual |
+| :--- | :--- | :--- |
+| **Colisões na `HashTable`** | Encadeamento externo com lista ligada (`HashNode` / `.next`), pior caso $O(n)$. | Arquitetura híbrida com **Árvore B sob demanda** (`None` $\rightarrow$ `B_Key` $\rightarrow$ `B_Tree`), reduzindo o pior caso de busca por *bucket* para $O(\log k)$. |
+| **Rehashing e Extração** | Percurso linear por ponteiros `pointer = pointer.next`. | Checagem de tipo (`B_Key` vs. `B_Tree`) com percurso gerador *in-order* (`B_Tree.iterar()` usando `yield from`). |
+| **Interface de `procura()`** | Retornava o nó interno `HashNode` (expondo `.nome` e `.dados`). | Desacoplada: retorna diretamente o `content` armazenado (dicionário do corpo celeste ou `Huffman_node`). |
+| **Compressão de Huffman** | `hash_caracteres` armazenava inteiros e dependia de uma lista paralela sincronizada de nós. | `hash_caracteres` armazena diretamente objetos `Huffman_node` como `content`, atualizando `no.freq` in-place e simplificando `monta_arvore`. |
+| **Busca de Corpos Celestes** | Apenas busca exata por `englishName` na `HashTable`. | Integração com **Trie (`trie.py`)** para busca por prefixo, listagem de sugestões e autocompletar automático. |
+| **Planejamento de Missões** | Não implementado. | Adicionada **Programação Dinâmica** (Mochila 0/1 tridimensional em `planejar_missao`) otimizando benefício sob restrições de combustível e tempo. |
+| **Roteamento Espacial** | Não implementado. | Integração com módulo de **Grafos e algoritmo A*** (`topico5AED2.py`) para cálculo de menor caminho entre corpos celestes. |
+| **Organização do Código** | Script monolítico único. | Modularizado em `Cronicas_do_espaco.py`, `b_tree.py`, `trie.py` e `topico5AED2.py`. |
