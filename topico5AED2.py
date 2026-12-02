@@ -1,7 +1,10 @@
+from itertools import combinations
+import networkx as nx
+
 def distancia_entre_corpos(no1, no2):
 
-    eixo1 = no1.dados.get("semimajorAxis")
-    eixo2 = no2.dados.get("semimajorAxis")
+    eixo1 = no1.content.get("semimajorAxis")
+    eixo2 = no2.content.get("semimajorAxis")
 
     if eixo1 is None or eixo2 is None:
         raise ValueError(
@@ -14,12 +17,12 @@ def distancia_entre_corpos(no1, no2):
 def distancia_com_ajuste_densidade(no1, no2, alpha=0.1):
 
     distancia = distancia_entre_corpos(no1, no2)
-    densidade1 = no1.dados.get("density")
-    densidade2 = no2.dados.get("density")
+    densidade1 = no1.content.get("density")
+    densidade2 = no2.content.get("density")
 
     if densidade1 is None or densidade2 is None:
         raise ValueError(
-            f"Sem densidade disponível para {no1.nome} ou {no2.nome}."
+            f"Sem densidade disponível para {no1.content.get("englishName")} ou {no2.content.get("englishName")}."
         )
 
     densidade1 = float(densidade1)
@@ -32,13 +35,6 @@ def distancia_com_ajuste_densidade(no1, no2, alpha=0.1):
     diferenca_relativa = abs(densidade1 - densidade2) / maior
     return distancia * (1 + alpha * diferenca_relativa)
 
-from itertools import combinations
-import networkx as nx
-
-from distancia import (
-    distancia_entre_corpos,
-    distancia_com_ajuste_densidade
-)
 
 
 def criar_grafo(nos, usar_ajuste_densidade=False, alpha=0.1,
@@ -46,7 +42,7 @@ def criar_grafo(nos, usar_ajuste_densidade=False, alpha=0.1,
     grafo = nx.Graph()
 
     for no in nos:
-        grafo.add_node(no.nome, dados=no.dados)
+        grafo.add_node(no.content.get("englishName"), dados=no.content)
 
     for no1, no2 in combinations(nos, 2):
         if usar_ajuste_densidade:
@@ -55,7 +51,7 @@ def criar_grafo(nos, usar_ajuste_densidade=False, alpha=0.1,
             peso = distancia_entre_corpos(no1, no2)
 
         if distancia_maxima is None or peso <= distancia_maxima:
-            grafo.add_edge(no1.nome, no2.nome, weight=peso)
+            grafo.add_edge(no1.content.get("englishName"), no2.content.get("englishName"), weight=peso)
 
     return grafo
 

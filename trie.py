@@ -56,3 +56,22 @@ class Trie_Node:
             self.lista_filhos.pop(index)
         
         return len(self.lista_filhos) == 0 and not self.isFinal
+    def searchPrefix(self, prefix):
+        atual = self
+        for char in prefix:
+            if char not in atual.lista_filhos_char:
+                return []
+            index = atual.lista_filhos_char.index(char)
+            atual = atual.lista_filhos[index]
+
+        resultados = []
+        atual.coletar_palavras(prefix, resultados)
+        return resultados
+
+    def coletar_palavras(self, prefixo_atual, resultados):
+        if self.isFinal:
+            resultados.append(prefixo_atual)
+        for i in range(len(self.lista_filhos)):
+            filho = self.lista_filhos[i]
+            char = self.lista_filhos_char[i]
+            filho.coletar_palavras(prefixo_atual + char, resultados)

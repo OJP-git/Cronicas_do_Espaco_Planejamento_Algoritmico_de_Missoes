@@ -1,5 +1,7 @@
 import requests
 import b_tree
+from topico5AED2 import *
+import trie
 
 def normalizar(valor, valores):
         if not valores:
@@ -333,6 +335,8 @@ response = requests.get(url, headers=headers)
 
 tabela = HashTable()
 
+arvore_trie = trie.Trie_Node("", False)
+
 if response.status_code == 200:
 
     dados = response.json()
@@ -341,7 +345,9 @@ if response.status_code == 200:
 
     nodes_arr = []
     for corpo in lista_de_corpos:
-        tabela.add(corpo.get('englishName'), corpo)
+        nome = corpo.get('englishName')
+        tabela.add(nome, corpo)
+        arvore_trie.addWord(nome)
 
     hash_caracteres = HashTable()
 
@@ -353,6 +359,13 @@ if response.status_code == 200:
     #resultado_prog_dinam = planejar_missao(nos_missao, 1000, 100)
     #for no in resultado_prog_dinam:
      #   print("\npassar por:"+no.get("englishName"))
+     
+     
+    nos_geral = transforma_em_vetor(tabela)
+    grafo = criar_grafo(nos_geral)
+    caminho = menor_caminho_a_estrela(grafo,"Earth","Neptune")
+    print("Caminho encontrado:")
+    print(" -> ".join(caminho))
 
     freqDict = ordena_decrescente(vetor_caracteres)
     arvore = monta_arvore(freqDict)
@@ -362,8 +375,19 @@ if response.status_code == 200:
     print(corpo_codificado)
     calcula_compressao(response.text, corpo_codificado, vetor_caracteres)
 
-    busca = input("Digite o nome do corpo celeste em inglês: ")
-    busca = tabela.procura(busca)
+    entrada = input("Digite o nome do corpo celeste em inglês: ")
+    busca = tabela.procura(entrada)
+    if busca is None:
+        sugestoes = arvore_trie.searchPrefix(entrada)
+        
+        if len(sugestoes) == 1:
+            busca = tabela.procura(sugestoes[0])
+        elif len(sugestoes) > 1:
+            print("Sugestões encontradas: " + ",".join(sugestoes[:10]))
+            entrada = input("")
+            busca = tabela.procura(entrada)
+        else:
+            print("Nenhum corpo celeste encontrado")
     while (busca != None):
         nos_missao.append(busca)
         print(f"Nome: {busca.get('englishName')}")
@@ -378,8 +402,19 @@ if response.status_code == 200:
         print(f"Tamanho -> {tabela.size}")
         print(f"Número de corpos -> {tabela.num_corpos}")
 
-        busca = input("Digite o nome do corpo celeste em inglês: ")
-        busca = tabela.procura(busca)
+        entrada = input("Digite o nome do corpo celeste em inglês: ")
+        busca = tabela.procura(entrada)
+        if busca == None:
+            sugestoes = arvore_trie.searchPrefix(entrada)
+                    
+            if len(sugestoes) == 1:
+                busca = tabela.procura(sugestoes[0])
+            elif len(sugestoes) > 1:
+                print("Sugestões encontradas: " + ",".join(sugestoes[:10]))
+                entrada = input("")
+                busca = tabela.procura(entrada)
+            else:
+                print("Nenhum corpo celeste encontrado")
         print("")
 else:
             # Caso a URL esteja errada ou o servidor fora do ar
