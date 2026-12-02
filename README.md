@@ -1,107 +1,175 @@
-# Crônicas do Espaço: Planejamento Algorítmico de Missões (Parte 1)
+# Crônicas do Espaço: Planejamento Algorítmico de Missões
 
-**Projeto:** Sistema de Gerenciamento e Planejamento de Missões Espaciais  
+**Projeto:** Sistema de Gerenciamento, Busca e Planejamento de Missões Espaciais  
 **Disciplina:** Estruturas de Dados Avançadas e Algoritmos  
 
 ---
 
 ## 1. Fonte de Dados (API)
 
-* **Nome da API:** The Solar System OpenData API.
-* **Endereço Base:** `https://api.le-systeme-solaire.net/`.
-* **Justificativa da Escolha:** A API disponibiliza um acervo real, científico e estruturado sobre corpos celestes (planetas, luas, asteroides e cometas), contendo atributos físicos e orbitais essenciais que viabilizam buscas detalhadas e fornecem uma base de caracteres diversa para os experimentos de compressão de telemetria.
-* **Endpoints Utilizados:**
+* **Nome da API:** The Solar System OpenData API
+* **Endereço Base:** `https://api.le-systeme-solaire.net/`
+* **Justificativa da Escolha:** A API disponibiliza um acervo real, científico e estruturado sobre corpos celestes (planetas, luas, asteroides, cometas e estrelas), contendo atributos físicos e orbitais essenciais que viabilizam buscas exatas e por prefixo, cálculo de custos/benefícios para otimização de rotas e uma base textual diversa para experimentos de compressão de telemetria.
+* **Endpoint Utilizado:**
   * `GET /rest/bodies/`: Obtém a lista completa dos corpos celestes registrados e seus respectivos metadados.
-* **Exemplo de Requisição HTTP:**
-  GET https://api.le-systeme-solaire.net/rest/bodies/
-  Headers: {"Authorization": "Bearer 151ebbcc-8737-402d-9b7d-23fb3abdffb8"}
-* **Estrutura dos Dados Retornados (JSON):**
-  * `bodies`: Coleção principal contendo os objetos JSON dos corpos catalogados.
-    * `id` (str): Identificador textual único do corpo celeste.
-    * `englishName` (str): Nome do corpo celeste em inglês (chave primária adotada na aplicação).
-    * `isPlanet` (bool): Indicador booleano que classifica se o corpo é um planeta principal.
-    * `mass` (dict): Objeto aninhado com massValue (float) e massExponent (int).
-    * `vol` (dict): Objeto aninhado com volValue (float) e volExponent (int).
-    * `gravity` (float): Aceleração da gravidade superficial em m/s².
-    * `moons` (list ou None): Lista de dicionários contendo referências às luas orbitantes.
+
+### Exemplo de Requisição HTTP
+
+```http
+GET [https://api.le-systeme-solaire.net/rest/bodies/](https://api.le-systeme-solaire.net/rest/bodies/)
+Authorization: Bearer <TOKEN>
 ```
+
+### Estrutura dos Dados Retornados (JSON)
+
+* `bodies`: Coleção principal contendo os objetos JSON dos corpos catalogados.
+  * `id` (`str`): Identificador textual único do corpo celeste.
+  * `englishName` (`str`): Nome do corpo celeste em inglês (chave primária adotada na aplicação).
+  * `bodyType` (`str`): Classificação astronômica (`Planet`, `Dwarf Planet`, `Moon`, `Asteroid`, `Comet`, `Star`), utilizada no cálculo de tempo e benefício da missão.
+  * `escape` (`float`): Velocidade de escape em m/s, utilizada no cálculo de dificuldade/custo de combustível.
+  * `semimajorAxis` (`int` ou `float`): Semieixo maior orbital em km, utilizado no cálculo de custo.
+  * `isPlanet` (`bool`): Indicador booleano de planeta principal.
+  * `mass` (`dict`): Objeto aninhado com `massValue` (`float`) e `massExponent` (`int`).
+  * `vol` (`dict`): Objeto aninhado com `volValue` (`float`) e `volExponent` (`int`).
+  * `gravity` (`float`): Aceleração da gravidade superficial em m/s².
+  * `moons` (`list` ou `None`): Lista de dicionários contendo referências às luas orbitantes (usada na exibição e na pontuação de benefício científico).
+
+```json
 {
-'id': 'lune',
-'name': 'La Lune',
-'englishName': 'Moon',
-'isPlanet': False,
-'moons': None,
-'semimajorAxis': 384400,
-'perihelion': 363300,
-'aphelion': 405500,
-'eccentricity': 0.0549,
-'inclination': 5.145,
- 'mass': {'massValue': 7.346, 'massExponent': 22}, 'vol': {'volValue': 2.1968, 'volExponent': 10}, 'density': 3.344, 'gravity': 1.62,
-'escape': 2380.0, 'meanRadius': 1737.0, 'equaRadius': 1738.1, 'polarRadius': 1736.0, 'flattening': 0.0012, 'dimension': '', 'sideralOrbit': 27.3217, 'sideralRotation': 655.728,
-'aroundPlanet': {'planet': 'terre', 'rel': 'https://api.le-systeme-solaire.net/rest/bodies/terre'},
-'discoveredBy': '', 'discoveryDate': '', 'alternativeName': '',
-'axialTilt': 6.68, 'avgTemp': 0, 'mainAnomaly': 0, 'argPeriapsis': 0, 'longAscNode': 0,
-'bodyType': 'Moon'
+  "id": "lune",
+  "name": "La Lune",
+  "englishName": "Moon",
+  "isPlanet": false,
+  "moons": null,
+  "semimajorAxis": 384400,
+  "perihelion": 363300,
+  "aphelion": 405500,
+  "eccentricity": 0.0549,
+  "inclination": 5.145,
+  "mass": {"massValue": 7.346, "massExponent": 22},
+  "vol": {"volValue": 2.1968, "volExponent": 10},
+  "density": 3.344,
+  "gravity": 1.62,
+  "escape": 2380.0,
+  "meanRadius": 1737.0,
+  "bodyType": "Moon"
 }
 ```
+
 ---
 
-## 2. Modelagem do Sistema
+## 2. Arquitetura e Modelagem do Sistema
 
-* **Representação dos Elementos:** Cada elemento do universo astronômico é encapsulado em nós encadeados (`HashNode`), mantendo a chave de pesquisa e a estrutura original de dados devolvida pela API.
+O projeto foi organizado de forma modular em múltiplos arquivos para separar responsabilidades entre estruturas de dados e lógica de negócio:
+
+* `Cronicas_do_espaco.py`: Módulo principal contendo o consumo da API, a `HashTable`, a compressão de Huffman, a interface interativa de busca e o otimizador de missões por Programação Dinâmica.
+* `b_tree.py`: Implementação da Árvore B (`B_Key`, `B_Node`, `B_Tree`) utilizada no tratamento de colisões da tabela hash.
+* `trie.py`: Implementação da Árvore de Prefixos (`Trie_Node`) utilizada para busca por prefixo e autocompletar nomes de corpos celestes.
+* `topico5AED2.py`: Módulo de grafos responsável pela modelagem da rede espacial (`criar_grafo`) e busca de menor caminho heurístico com o algoritmo A* (`menor_caminho_a_estrela`).
+
+### Representação e Decisões de Projeto
+
+* **Desacoplamento de Armazenamento:** A antiga classe `HashNode` (lista encadeada) foi removida. Os registros passam a ser encapsulados em pares `B_Key(key, content)` internamente na tabela hash, e o método `procura(nome)` retorna diretamente o `content` armazenado (dicionário do corpo celeste ou `Huffman_node`), isolando os módulos consumidores da estrutura interna da hash.
 * **Atributos Utilizados:**
-  * Chave de busca e dispersão: `englishName`.
-  * Metadados físicos expostos na consulta: `mass`, `vol`, `moons`, `gravity`, `isPlanet`.
-* **Operações Implementadas:**
-  * Inserção de corpos celestes (`add_corpo`).
-  * Busca exata por nome (`procura_corpo`).
-  * Coleta e contagem de frequências de caracteres (`conta_frequencia`).
-  * Conversão estrutural de hash para lista encadeada (`transforma_em_vetor`).
-* **Decisões de Projeto:**
-  * **Módulo de Aquisição Nível 1 (Consumo Dinâmico):** As requisições HTTP GET ocorrem na inicialização do sistema, realizando o parse do JSON diretamente para as estruturas internas em tempo de execução.
+  * Chave primária (Hash e Trie): `englishName`.
+  * Exibição ao usuário: `englishName`, `mass`, `vol`, `moons`.
+  * Otimização de missão (DP): `escape`, `semimajorAxis`, `bodyType`, `moons`.
+* **Consumo Dinâmico (Nível 1):** A requisição HTTP `GET` é executada na inicialização, populando simultaneamente a `HashTable`, a `Trie` e a tabela de frequências para compressão de telemetria.
+* **Restrição a Estruturas Nativas:** Não foram utilizados dicionários (`dict`) nem conjuntos (`set`) nativos para a indexação principal, contagem de frequências de caracteres ou armazenamento de filhos na Trie.
 
 ---
 
-## 3. Estrutura de Dados: Tabela Hash com Encadeamento Externo
+## 3. Estrutura de Dados: Tabela Hash Híbrida com Árvore B
 
-* **Estrutura Escolhida:** Tabela Hash com resolução de colisões por encadeamento externo (Separate Chaining).
-* **Justificativa da Escolha:** Assegura complexidade de tempo médio O(1) para busca e inserção. O encadeamento por listas encadeadas (`HashNode`) confere tolerância a colisões em conjuntos de chaves lexicais semelhantes sem depender de sondagens destrutivas.
-* **Instrumentação e Métricas Rastreadas:**
-  * Número total de colisões rastreadas durante o ciclo de vida da tabela (`colisoes`).
-  * Fator de carga corrente (`num_corpos / size`).
-  * Capacidade total do vetor interno (`size`).
-  * Quantidade líquida de elementos inseridos (`num_corpos`).  * **Proibição de Estruturas Nativas de Alto Nível:** Não foram utilizados dicionários nativos (`dict`) ou conjuntos (`set`) para a lógica central e contagem de telemetria; ambas utilizam a implementação proprietária de Tabela Hash com encadeamento.
-* **Complexidade das Operações:**
-  * Busca: Caso Médio O(1), Pior Caso O(n).
-  * Inserção: Caso Médio O(1), Pior Caso O(n).
-  * Rehashing (`dobra_tamanho`): Pior Caso O(n) isolado.
+* **Estrutura Escolhida:** Tabela Hash com tratamento de colisões por **Árvore B sob demanda** (ordem configurável, padrão `ordem_b = 6`).
+* **Funcionamento Híbrido (3 Estados por Bucket):**
+  1. **Vazio (`None`):** O índice não possui elementos.
+  2. **Elemento Único (`B_Key`):** Na primeira inserção no índice, o par `(chave, conteúdo)` é armazenado diretamente sem alocar uma árvore, economizando memória.
+  3. **Colisão (`B_Tree`):** Ao ocorrer uma colisão em um índice ocupado por um `B_Key`, o índice é promovido dinamicamente para uma `B_Tree`, que absorve o elemento existente e o novo registro. Inserções futuras no mesmo índice são delegadas diretamente à árvore.
+* **Implementação da Árvore B (`b_tree.py`):**
+  * **Busca Binária Interna:** Utiliza `bisect_left` com função extratora (`key=lambda k: k.key`) para localizar chaves e pontos de inserção dentro dos nós em $O(\log m)$.
+  * **Balanceamento Pós-Inserção (*Bottom-Up Split*):** Quando um nó atinge `len(node.keys) >= self.ordem`, a chave mediana é promovida ao nó pai (ou gera uma nova raiz), mantendo a árvore perfeitamente balanceada.
+  * **Percurso Gerador (`iterar`):** Implementado com `yield from` (percurso *in-order*), permite extrair todos os pares `B_Key` contidos nas árvores durante o *rehashing* (`dobra_tamanho`) e na conversão para vetor (`transforma_em_vetor`).
+* **Justificativa da Escolha:** Substituir listas encadeadas por Árvores B sob demanda elimina a degradação linear em índices congestionados sem pagar o custo de memória de instanciar árvores em *buckets* com apenas um elemento.
+* **Instrumentação e Métricas Rastreadas:** Total de colisões (`colisoes`), fator de carga (`num_corpos / size`), capacidade do vetor (`size`) e total de elementos distintos (`num_corpos`).
+
+### Complexidade das Operações (Tabela Hash + Árvore B)
+
+| Operação | Caso Médio | Pior Caso (com $k$ colisões no bucket) |
+| :--- | :--- | :--- |
+| **Busca (`procura`)** | $O(1)$ | $O(\log k)$ — limite superior $O(\log n)$ |
+| **Inserção (`add`)** | $O(1)$ amortizado | $O(\log k)$ sem *rehash* / $O(n)$ isolado no *rehash* |
+| **Rehashing (`dobra_tamanho`)** | — | $O(n)$ isolado |
+
+---
 
 ## 4. Análise de Complexidade Amortizada
 
-A inserção individual em uma Tabela Hash possui um pior caso de O(n) devido à operação de redimensionamento dinâmico (`dobra_tamanho`), acionada quando o fator de carga atinge 0.5. Contudo, classificar a operação geral como O(n) representa um limite excessivamente pessimista perante uma sequência de n inserções consecutivas.
+A inserção individual na `HashTable` possui um pior caso isolado de $O(n)$ quando o fator de carga atinge `0.5` e dispara `dobra_tamanho()`. A migração percorre todos os $m$ elementos existentes — tanto `B_Key` isolados quanto os elementos extraídos via `B_Tree.iterar()`, que visita cada chave exatamente uma vez em $O(m)$ total.
 
-### Aplicação do Método Contábil (Accounting Method):
-1. Defina o custo real de uma inserção sem redimensionamento como 1 unidade de custo.
-2. Atribui-se uma taxa amortizada (imposto) de 3 créditos a cada inserção executada:
-   * 1 crédito paga imediatamente o custo real da própria inserção na posição do bucket.
-   * 1 crédito é armazenado na conta do elemento recém-inserido.
-   * 1 crédito é armazenado para subsidiar a movimentação de um elemento inserido anteriormente que já esgotou seu crédito.
-3. Quando a tabela atinge sua capacidade e precisa dobrar de tamanho com m elementos, o custo real do rehashing é de exatamente m operações de movimentação.
-4. Como pelo menos m/2 inserções ocorreram desde a última duplicação, o saldo acumulado em créditos é de pelo menos 2 * (m/2) = m créditos.
-5. Esse saldo acumulado cobre integralmente o custo real de transferir os elementos para a nova tabela sem gerar saldo negativo na conta amortizada.
+### Aplicação do Método Contábil (*Accounting Method*)
 
-Portanto, o custo total de qualquer sequência de n inserções é limitado superiormente por 3n, comprovando matematicamente que o custo amortizado por inserção é rigorosamente O(1).
+1. Sob hipótese de dispersão uniforme com fator de carga limitado a $0.5$, o tamanho esperado de cada *bucket* é $O(1)$, definindo o custo real de uma inserção sem redimensionamento como $1$ unidade.
+2. Atribui-se um custo amortizado de **$3$ créditos** a cada inserção:
+   * $1$ crédito paga o custo real da inserção corrente.
+   * $1$ crédito fica reservado no elemento recém-inserido para sua futura realocação.
+   * $1$ crédito subsidia a realocação de um elemento antigo que já consumiu seu crédito no *rehash* anterior.
+3. Ao atingir $m$ elementos e disparar a duplicação da tabela, ocorreram pelo menos $m/2$ inserções desde o último redimensionamento, acumulando no mínimo $2 \times (m/2) = m$ créditos.
+4. Esse saldo cobre integralmente o custo real $m$ de extrair e reinserir os elementos na nova tabela sem saldo negativo.
+
+Logo, qualquer sequência de $n$ inserções tem custo total limitado superiormente por $3n$, mantendo o custo amortizado em **$O(1)$ por inserção**.
 
 ---
 
-## 5. Algoritmo Guloso: Opção B (Compressão de Huffman)
+## 5. Estrutura de Dados: Árvore de Prefixos (Trie)
 
-* **Problema:** Comunicação Interplanetária e Telemetria (Compressão de Dados).
-* **Estratégia Adotada:** Implementação do Algoritmo de Huffman para compressão sem perdas do payload textual bruto retornado pela API.
-* **Justificativa do Critério de Escolha:** A escolha gulosa seleciona a cada iteração os dois nós de menor frequência acumulada e os combina em um novo nó pai. Essa escolha local ótima garante a geração de uma árvore binária ótima com códigos de tamanho variável prefixados, minimizando o comprimento ponderado da mensagem e atingindo a entropia ideal da fonte de dados.
+* **Estrutura Escolhida:** Trie implementada em `trie.py` por meio da classe `Trie_Node`, utilizando duas listas paralelas (`lista_filhos_char` e `lista_filhos`) em vez de dicionários nativos do Python.
+* **Papel no Sistema:** Complementar a `HashTable` na interface de consulta. Enquanto a tabela hash exige correspondência exata da chave, a Trie habilita **busca por prefixo e autocompletar** sobre os nomes dos corpos celestes (`englishName`).
+* **Operações Implementadas:**
+  * `addWord(word)`: Insere caractere por caractere a partir da raiz e marca `isFinal = True` no nó terminal.
+  * `searchWord(word)`: Verifica a existência exata de uma palavra na árvore.
+  * `removeWord(word)` / `removeChars(word)`: Remove uma palavra realizando poda recursiva *bottom-up* apenas nos nós que não são finais e não possuem outros filhos (`len(self.lista_filhos) == 0 and not self.isFinal`).
+  * `searchPrefix(prefix)` / `_coletar_palavras(...)`: Navega até o nó correspondente ao último caractere do prefixo e coleta todas as palavras completas da subárvore.
+* **Fluxo de Integração na Busca:** Caso `tabela.procura(entrada)` retorne `None`, o sistema consulta `arvore_trie.searchPrefix(entrada)`. Se houver exatamente 1 sugestão, realiza o autocompletar automático e recupera os dados na `HashTable`; se houver múltiplas sugestões, exibe até 10 correspondências ao usuário.
+* **Complexidade:** Inserção e busca exata em $O(L \cdot |\Sigma|)$ no pior caso (onde $L$ é o comprimento da palavra e $|\Sigma|$ o tamanho do alfabeto, devido à busca linear em `lista_filhos_char`); busca por prefixo em $O(L \cdot |\Sigma| + M)$, onde $M$ é o total de caracteres coletados nas sugestões.
+
+---
+
+## 6. Algoritmo Guloso: Compressão de Huffman
+
+* **Problema:** Comunicação Interplanetária e Telemetria (compressão sem perdas do payload JSON bruto retornado pela API).
+* **Refinamento Estrutural:** Em `conta_frequencia`, a `hash_caracteres` (instância da própria `HashTable` com Árvore B) passou a armazenar diretamente o objeto `Huffman_node` como `content`. Isso elimina a necessidade de manter listas paralelas sincronizadas, permitindo incrementar `no.freq` diretamente no nó que comporá a árvore.
+* **Critério Guloso:** A cada iteração, os dois nós de menor frequência são removidos da extremidade da lista ordenada decrescentemente (`pop()`), combinados em um novo nó interno cuja frequência é a soma das frequências dos filhos, e reinseridos na posição ordenada via `reordena()`. Essa escolha local ótima gera códigos binários livres de prefixo que minimizam o comprimento médio ponderado da mensagem.
 * **Etapas Implementadas:**
-  1. Contagem de frequência de todos os caracteres do payload textual bruto via Tabela Hash própria.
-  2. Extração dos pares (caractere, frequência) para ordenação decrescente.
-  3. Construção da Árvore de Huffman combinando sucessivamente os nós terminais de menor frequência.
-  4. Mapeamento dos caminhos binários em um dicionário de códigos (`gera_codigo`).
-  5. Cálculo comparativo do total de bits originais frente ao payload comprimido via `calcula_compressao`.
+  1. Contagem de frequência dos caracteres do texto bruto via `conta_frequencia` na `HashTable`.
+  2. Extração dos pares `B_Key` via `transforma_em_vetor` e ordenação decrescente por `item.content.freq` (`ordena_decrescente`).
+  3. Construção da árvore binária em `monta_arvore`.
+  4. Geração recursiva dos códigos binários (`0` para esquerda, `1` para direita) em `gera_codigo`.
+  5. Cálculo do fator de compressão (`bits_originais / bits_comprimidos`) em `calcula_compressao`.
+
+---
+
+## 7. Programação Dinâmica: Planejamento de Missões (Mochila 0/1 Multidimensional)
+
+* **Problema:** Selecionar o subconjunto ótimo de corpos celestes visitáveis (entre os pesquisados pelo usuário em `nos_missao`) que **maximize o benefício científico total** respeitando simultaneamente dois recursos finitos: **combustível disponível ($F$)** e **tempo máximo ($T$)**.
+* **Modelagem das Métricas:**
+  * **Normalização (`normalizar`):** Escala *min-max* para o intervalo $[0, 1]$.
+  * **Custo de Combustível (`calcular_custos`):** Combina velocidade de escape normalizada (peso $0.7$) e semieixo maior normalizado (peso $0.3$), mapeados para a faixa $[100, 1000]$. Na ausência de algum atributo numérico, assume-se dificuldade máxima ($1.0$).
+  * **Tempo de Missão (`calcular_tempos`):** Mapeado conforme `bodyType` (`Asteroid`: 5, `Comet`: 7, `Moon`: 10, `Dwarf Planet`: 12, `Planet`: 15, `Star`: 20; padrão 15).
+  * **Benefício Científico (`calcular_beneficios`):** Combina pontuação por `bodyType` (peso $0.7$) com pontuação proporcional ao número de luas orbitantes, limitada a 100 pontos (`min(len(luas) * 10, 100)`, peso $0.3$).
+* **Formulação da Recorrência:**
+  Define-se $dp[i][f][t]$ como o maior benefício alcançável considerando os primeiros $i$ corpos celestes, com até $f$ unidades de combustível e $t$ unidades de tempo:
+
+$$
+dp[i][f][t] = \max\Big(dp[i-1][f][t],\; dp[i-1][f - c_i][t - \tau_i] + b_i\Big) \quad \text{se } f \ge c_i \text{ e } t \ge \tau_i
+$$
+
+  Caso contrário, $dp[i][f][t] = dp[i-1][f][t]$.
+* **Reconstrução da Solução:** Após o preenchimento da matriz tridimensional, o algoritmo percorre de $i = n$ até $1$ verificando onde $dp[i][f][t] \neq dp[i-1][f][t]$ para recuperar exatamente os corpos selecionados e subtrair seus custos $c_i$ e tempos $\tau_i$.
+* **Complexidade:** Tempo e espaço de **$O(n \cdot F \cdot T)$**, onde $n$ é o número de corpos candidatos, $F$ o combustível disponível e $T$ o tempo máximo.
+
+---
+
+## 8. Grafos e Roteamento Espacial (Algoritmo A*)
+
+* **Integração (`topico5AED2.py`):** A partir do vetor completo de corpos celestes extraído da tabela hash (`nos_geral = transforma_em_vetor(tabela)`), o sistema constrói o grafo espacial (`criar_grafo`) e executa a busca heurística A* (`menor_caminho_a_estrela`) para determinar a rota de menor custo entre dois corpos de referência (ex.: `"Earth"` até `"Neptune"`), exibindo a sequência ótima de transição entre os corpos celestes.
