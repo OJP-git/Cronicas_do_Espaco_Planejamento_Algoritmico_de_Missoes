@@ -1,6 +1,6 @@
 import requests
 import b_tree
-from topico5AED2 import *
+from mapa_estelar import *
 import trie
 
 def normalizar(valor, valores):
