@@ -357,6 +357,10 @@ if response.status_code == 200:
     nos_geral = transforma_em_vetor(tabela)
     executar(nos, "Earth", "Neptune")
 
+    caminho = menor_caminho_a_estrela(grafo,"Earth","Neptune")
+    print("Caminho encontrado pelo A*:")
+    print(" -> ".join(caminho))
+
         
     freqDict = ordena_decrescente(vetor_caracteres)
     arvore = monta_arvore(freqDict, nodes_arr)
