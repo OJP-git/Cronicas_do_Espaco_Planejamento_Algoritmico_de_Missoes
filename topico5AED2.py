@@ -1,0 +1,81 @@
+def distancia_entre_corpos(no1, no2):
+
+    eixo1 = no1.dados.get("semimajorAxis")
+    eixo2 = no2.dados.get("semimajorAxis")
+
+    if eixo1 is None or eixo2 is None:
+        raise ValueError(
+            f"Sem eixo disponivel para {no1.nome} ou {no2.nome}."
+        )
+
+    return abs(float(eixo1) - float(eixo2))
+
+
+def distancia_com_ajuste_densidade(no1, no2, alpha=0.1):
+
+    distancia = distancia_entre_corpos(no1, no2)
+    densidade1 = no1.dados.get("density")
+    densidade2 = no2.dados.get("density")
+
+    if densidade1 is None or densidade2 is None:
+        raise ValueError(
+            f"Sem densidade disponível para {no1.nome} ou {no2.nome}."
+        )
+
+    densidade1 = float(densidade1)
+    densidade2 = float(densidade2)
+    maior = max(densidade1, densidade2)
+
+    if maior <= 0:
+        raise ValueError("As densidades devem ser maiores que zero.")
+
+    diferenca_relativa = abs(densidade1 - densidade2) / maior
+    return distancia * (1 + alpha * diferenca_relativa)
+
+from itertools import combinations
+import networkx as nx
+
+from distancia import (
+    distancia_entre_corpos,
+    distancia_com_ajuste_densidade
+)
+
+
+def criar_grafo(nos, usar_ajuste_densidade=False, alpha=0.1,
+                distancia_maxima=None):
+    grafo = nx.Graph()
+
+    for no in nos:
+        grafo.add_node(no.nome, dados=no.dados)
+
+    for no1, no2 in combinations(nos, 2):
+        if usar_ajuste_densidade:
+            peso = distancia_com_ajuste_densidade(no1, no2, alpha)
+        else:
+            peso = distancia_entre_corpos(no1, no2)
+
+        if distancia_maxima is None or peso <= distancia_maxima:
+            grafo.add_edge(no1.nome, no2.nome, weight=peso)
+
+    return grafo
+
+
+def menor_caminho(grafo, origem, destino):
+
+    caminho = nx.dijkstra_path(
+        grafo, origem, destino, weight="weight"
+    )
+    custo_total = nx.dijkstra_path_length(
+        grafo, origem, destino, weight="weight"
+    )
+    return caminho, custo_total
+
+def executar(nos, origem, destino):
+    grafo = criar_grafo(nos)
+    caminho, custo = menor_caminho(grafo, origem, destino)
+
+    print("Caminho de menor custo:")
+    print(" -> ".join(caminho))
+    print(f"Custo total estimado: {custo}")
+
+    return grafo, caminho, custo
