@@ -172,4 +172,4 @@ $$
 
 ## 8. Grafos e Roteamento Espacial (Algoritmo A*)
 
-* **Integração (`topico5AED2.py`):** A partir do vetor completo de corpos celestes extraído da tabela hash (`nos_geral = transforma_em_vetor(tabela)`), o sistema constrói o grafo espacial (`criar_grafo`) e executa a busca heurística A* (`menor_caminho_a_estrela`) para determinar a rota de menor custo entre dois corpos de referência (ex.: `"Earth"` até `"Neptune"`), exibindo a sequência ótima de transição entre os corpos celestes.
+* **Integração (`mapa_estelar.py`):** A partir do vetor completo de corpos celestes extraído da tabela hash (`nos_geral = transforma_em_vetor(tabela)`), o sistema constrói o grafo espacial (`criar_grafo`) e executa a busca heurística A* (`menor_caminho_a_estrela`) para determinar a rota de menor custo entre dois corpos de referência (ex.: `"Earth"` até `"Neptune"`), exibindo a sequência ótima de transição entre os corpos celestes.
