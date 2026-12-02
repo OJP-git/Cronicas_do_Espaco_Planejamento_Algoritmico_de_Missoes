@@ -79,3 +79,26 @@ def executar(nos, origem, destino):
     print(f"Custo total estimado: {custo}")
 
     return grafo, caminho, custo
+
+def menor_caminho_a_estrela(grafo, origem, destino):
+
+    def heuristica(atual, destino):
+        eixo_atual = float(
+            grafo.nodes[atual]["dados"]["semimajorAxis"]
+        )
+
+        eixo_destino = float(
+            grafo.nodes[destino]["dados"]["semimajorAxis"]
+        )
+
+        return abs(eixo_atual - eixo_destino)
+
+    caminho = nx.astar_path(
+        grafo,
+        origem,
+        destino,
+        heuristic=heuristica,
+        weight="weight"
+    )
+
+    return caminho
