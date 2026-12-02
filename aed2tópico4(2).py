@@ -354,7 +354,10 @@ if response.status_code == 200:
     #resultado_prog_dinam = planejar_missao(nos_missao, 1000, 100)
     #for no in resultado_prog_dinam:
      #   print("\npassar por:"+no.nome)
+    nos_geral = transforma_em_vetor(tabela)
+    executar(nos, "Earth", "Neptune")
 
+        
     freqDict = ordena_decrescente(vetor_caracteres)
     arvore = monta_arvore(freqDict, nodes_arr)
 
